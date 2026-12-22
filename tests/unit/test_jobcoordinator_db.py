@@ -61,7 +61,7 @@ def test_claim_stamps_worker_and_attempt_and_preserves_fifo(engine):
     assert db.count_all(engine, "job") == 2
     assert db.count_pending(engine, "job") == 0
     assert db.stats(engine, "job") == {db.PROCESSING: 2}
-
+    # Names are in reverse alphabetical order to prove insertion order wins.
 
 def test_mark_records_failure_and_scopes_update_to_job(engine):
     for job in ("first", "other"):

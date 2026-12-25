@@ -3,9 +3,10 @@ import boto3
 import jsonschema
 from jsonschema import validate
 import os
+from typing import Any, Dict, List, Optional
 
 class COSKVStore:
-    def __init__(self, bucket_name, schema, cos_client=None):
+    def __init__(self, bucket_name: str, schema: Dict[str, Any], cos_client: Optional[Any] = None) -> None:
         """
         Initialize the COS Key-Value store.
         :param bucket_name: Name of the COS bucket.
@@ -16,7 +17,7 @@ class COSKVStore:
         self.schema = schema
         self.cos_client = cos_client or boto3.client('s3')
 
-    def put(self, key, value):
+    def put(self, key: str, value: Any) -> None:
         """
         Store a value in COS after validating against the JSON schema.
         :param key: The key under which the value is stored.
@@ -32,7 +33,7 @@ class COSKVStore:
             Body=json.dumps(value)
         )
 
-    def get(self, key):
+    def get(self, key: str) -> Dict[str, Any]:
         """
         Retrieve a value from COS.
         :param key: The key to retrieve.
@@ -40,18 +41,19 @@ class COSKVStore:
         """
         try:
             response = self.cos_client.get_object(Bucket=self.bucket_name, Key=key)
-            return json.loads(response['Body'].read().decode('utf-8'))
+            result: Dict[str, Any] = json.loads(response['Body'].read().decode('utf-8'))
+            return result
         except self.cos_client.exceptions.NoSuchKey:
             raise KeyError(f"Key '{key}' not found in bucket '{self.bucket_name}'")
 
-    def delete(self, key):
+    def delete(self, key: str) -> None:
         """
         Delete a key-value pair from COS.
         :param key: The key to delete.
         """
         self.cos_client.delete_object(Bucket=self.bucket_name, Key=key)
 
-    def list_keys(self):
+    def list_keys(self) -> List[str]:
         """
         List all keys in the COS bucket.
         :return: A list of keys.
@@ -59,13 +61,13 @@ class COSKVStore:
         response = self.cos_client.list_objects_v2(Bucket=self.bucket_name)
         return [obj['Key'] for obj in response.get('Contents', [])]
 
-def load_schemas(schema_folder):
+def load_schemas(schema_folder: str) -> Dict[str, Dict[str, Any]]:
     """
     Loads all JSON schemas from the given folder.
     :param schema_folder: Path to the folder containing JSON schema files.
     :return: A dictionary of schema names and their corresponding JSON objects.
     """
-    schemas = {}
+    schemas: Dict[str, Dict[str, Any]] = {}
     for filename in os.listdir(schema_folder):
         if filename.endswith(".json"):
             filepath = os.path.join(schema_folder, filename)

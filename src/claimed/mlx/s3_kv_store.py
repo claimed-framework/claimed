@@ -49,7 +49,7 @@ def _parse_filename(filename: str) -> Tuple[str, Dict[str, str]]:
 
 
 class S3KVStore:
-    def __init__(self, bucket: str, store_name: str, s3_client: Optional[Any] = None, endpoint_url: Optional[str] = None, aws_access_key_id: Optional[str] = None, aws_secret_access_key: Optional[str] = None):
+    def __init__(self, bucket: str, store_name: str, s3_client: Optional[Any] = None, endpoint_url: Optional[str] = None, aws_access_key_id: Optional[str] = None, aws_secret_access_key: Optional[str] = None) -> None:
         self.bucket = bucket
         self.store_name = store_name.strip("/")
         if s3_client is None:
@@ -70,11 +70,11 @@ class S3KVStore:
 
     def list(self, prefix: Optional[str] = None, max_keys: int = 1000) -> List[Dict[str, Any]]:
         s3_prefix = self._prefix()
-        continuation_token = None
+        continuation_token: Optional[str] = None
         results: List[Dict[str, Any]] = []
 
         while True:
-            kwargs = {"Bucket": self.bucket, "Prefix": s3_prefix, "MaxKeys": max_keys}
+            kwargs: Dict[str, Any] = {"Bucket": self.bucket, "Prefix": s3_prefix, "MaxKeys": max_keys}
             if continuation_token:
                 kwargs["ContinuationToken"] = continuation_token
             resp = self.s3.list_objects_v2(**kwargs)
@@ -128,7 +128,8 @@ class S3KVStore:
         try:
             resp = self.s3.get_object(Bucket=self.bucket, Key=s3_key)
             body = resp["Body"].read()
-            return json.loads(body.decode("utf-8"))
+            result: Dict[str, Any] = json.loads(body.decode("utf-8"))
+            return result
         except ClientError as e:
             raise IOError(f"s3 get_object failed: {e}")
 
@@ -189,7 +190,7 @@ class S3KVStore:
 
 
 # ---------------- CLI ----------------
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description="S3 KV Store CLI")
     parser.add_argument("bucket")
     parser.add_argument("store")
